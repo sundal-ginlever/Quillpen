@@ -79,7 +79,10 @@ export function renderSpreadsheet(w) {
   let jinst = null;
 
   // 동기식 클린업 정의로 비동기 Race Condition 및 리스너 누수 차단
+  let visibilityObserver = null;
+
   el._cleanupFn = () => {
+    if (visibilityObserver) { visibilityObserver.disconnect(); visibilityObserver = null; }
     if (initialTimeout) clearTimeout(initialTimeout);
     if (retryTimeout) clearTimeout(retryTimeout);
     if (w._jexcelSaveTimeout) clearTimeout(w._jexcelSaveTimeout);
@@ -246,8 +249,20 @@ export function renderSpreadsheet(w) {
     }
   }
 
-  // 첫 실행 지연
-  initialTimeout = setTimeout(initJexcel, 50);
+  // 지연 초기화: 화면(+여유 600px) 근처에 들어온 표만 Jspreadsheet 인스턴스를 만든다.
+  // 화면 밖 표는 w.jdata만 들고 있으므로 검색·내보내기·동기화는 그대로 동작한다.
+  if (typeof IntersectionObserver === 'function') {
+    visibilityObserver = new IntersectionObserver(entries => {
+      if (entries.some(en => en.isIntersecting)) {
+        visibilityObserver.disconnect();
+        visibilityObserver = null;
+        initialTimeout = setTimeout(initJexcel, 0);
+      }
+    }, { rootMargin: '600px' });
+    visibilityObserver.observe(el);
+  } else {
+    initialTimeout = setTimeout(initJexcel, 50);
+  }
   attachResizeHandle(el, w.id, 300, 200);
   return el;
 }
