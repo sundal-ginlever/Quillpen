@@ -20,7 +20,7 @@ export async function checkShareMode() {
   if (!sb) return false;
 
   try {
-    const { data: canvas } = await sb.from('q_canvases').select('*').eq('share_token', shareId).single();
+    const { canvas, widgets } = await fetchSharedCanvas(shareId);
     if (!canvas) { alert('공유 캔버스를 찾을 수 없습니다.'); return false; }
     if (canvas.camera) { camera.x = canvas.camera.x; camera.y = canvas.camera.y; camera.zoom = canvas.camera.zoom; }
     if (canvas.settings) {
@@ -30,7 +30,6 @@ export async function checkShareMode() {
     }
     setCurrentCanvasId(canvas.id);
     setCurrentCanvasName(canvas.name || '공유 캔버스');
-    const { data: widgets } = await sb.from('q_widgets').select('*').eq('canvas_id', canvas.id).order('z_index');
     if (widgets) {
       widgets.forEach(row => {
         const w = rowToWidget(row);
@@ -46,6 +45,24 @@ export async function checkShareMode() {
     disableEditing();
     return true;
   } catch (e) { console.error('share load error', e); return false; }
+}
+
+// 공유 캔버스 조회: get_shared_canvas / get_shared_widgets RPC를 먼저 쓰고,
+// 함수가 아직 없으면(supabase_share_rpc.sql 실행 전) 예전 직접 조회로 대체한다.
+// SQL 실행 후에는 직접 조회 정책이 사라지므로 대체 경로는 빈 결과만 받는다.
+async function fetchSharedCanvas(shareId) {
+  const rpc = await sb.rpc('get_shared_canvas', { p_token: shareId });
+  if (!rpc.error) {
+    const canvas = Array.isArray(rpc.data) ? rpc.data[0] : rpc.data;
+    if (!canvas) return { canvas: null, widgets: null };
+    const w = await sb.rpc('get_shared_widgets', { p_token: shareId });
+    return { canvas, widgets: w.error ? null : w.data };
+  }
+  console.warn('share rpc unavailable, falling back to direct select', rpc.error);
+  const { data: canvas } = await sb.from('q_canvases').select('*').eq('share_token', shareId).single();
+  if (!canvas) return { canvas: null, widgets: null };
+  const { data: widgets } = await sb.from('q_widgets').select('*').eq('canvas_id', canvas.id).order('z_index');
+  return { canvas, widgets };
 }
 
 function disableEditing() {
