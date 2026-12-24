@@ -22,9 +22,7 @@ import { openGuideModal, closeGuideModal, moveGuide } from './guide.js';
 import { initPWA, triggerInstall } from './pwa.js';
 import { openHelpModal, closeHelpModal } from './help.js';
 import { events } from './events.js';
-import { initJournal, showJournalScreen, loadDate, isJournalVisible } from './journal/journal.js';
-import { journalState } from './journal/journal-state.js';
-import { initMemoBoard, isMemoBoardVisible, isMemoDetailVisible } from './memo-board.js';
+import { initInbox, showInboxScreen, hideInboxForReadOnly, isInboxVisible } from './inbox.js';
 
 // ══════════════════════════════════════════
 // EVENT LISTENERS
@@ -48,7 +46,7 @@ events.on('undo:snapshot', snapshotForUndo);
 events.on('tool:set', setTool);
 events.on('canvas:clear', clearCanvas);
 events.on('app:start', startCanvas);
-events.on('app:start', startJournalIfNeeded);
+events.on('app:start', startInboxIfNeeded);
 events.on('app:load-local', loadLocal);
 events.on('app:schedule-push', schedulePush);
 
@@ -140,36 +138,18 @@ function startCanvas() {
 window._appModules.startCanvas = startCanvas;
 
 // ══════════════════════════════════════════
-// DAILY JOURNAL — new default entry screen.
-// Fully independent of the canvas boot path above; only decides
-// whether to show itself once auth/demo boot reaches 'app:start'.
-// Share-link (read-only) mode never shows the journal.
+// INBOX (임시메모장) — default entry screen.
+// Independent of the canvas boot path; shown once auth/demo boot reaches
+// 'app:start'. Share-link (read-only) mode never shows it.
 // ══════════════════════════════════════════
-// Wrapped defensively: a DOM/markup mismatch here (e.g. a stale service-worker
-// cache serving an old index.html alongside a new app.js) must never abort
-// this module's evaluation — that would also skip the boot IIFE below and
-// take down login/canvas along with the journal.
-try { initJournal(); } catch (e) { console.error('journal init failed', e); }
-try { initMemoBoard(); } catch (e) { console.error('memo board init failed', e); }
+try { initInbox(); } catch (e) { console.error('inbox init failed', e); }
 
-function startJournalIfNeeded() {
+function startInboxIfNeeded() {
   try {
-    if (isReadOnly) {
-      const screen = document.getElementById('journal-screen');
-      if (screen) screen.hidden = true;
-      // Memo board (and its detail overlay) are only reachable from the
-      // journal header, but hide them defensively too — neither must ever
-      // be reachable on a shared read-only link.
-      const board = document.getElementById('memo-board-screen');
-      if (board) board.hidden = true;
-      const detail = document.getElementById('mb-detail-screen');
-      if (detail) detail.hidden = true;
-      return;
-    }
-    showJournalScreen();
-    loadDate(journalState.selectedDate);
+    if (isReadOnly) { hideInboxForReadOnly(); return; }
+    showInboxScreen();
   } catch (e) {
-    console.error('journal start failed', e);
+    console.error('inbox start failed', e);
   }
 }
 
@@ -213,7 +193,7 @@ document.addEventListener('dragover', e => {
 });
 document.addEventListener('drop', e => {
   if (isReadOnly) return;
-  if (isJournalVisible() || isMemoBoardVisible() || isMemoDetailVisible()) return; // canvas is hidden behind the journal/memo-board/detail screen
+  if (isInboxVisible()) return; // canvas is hidden behind the inbox screen
   if (e.target.closest('[data-widget-id]')) return;
   const file = e.dataTransfer?.files[0];
   if (!file || !file.type.startsWith('image/')) return;
@@ -237,7 +217,7 @@ document.addEventListener('drop', e => {
 // Clipboard paste handler
 document.addEventListener('paste', e => {
   if (isReadOnly) return;
-  if (isJournalVisible() || isMemoBoardVisible() || isMemoDetailVisible()) return; // canvas is hidden behind the journal/memo-board/detail screen
+  if (isInboxVisible()) return; // canvas is hidden behind the inbox screen
   const t = e.target;
   if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable) return;
   const items = e.clipboardData?.items;
