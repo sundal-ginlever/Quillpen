@@ -1,5 +1,5 @@
-const CACHE_NAME = 'quillpen-cache-v7';
-const DYNAMIC_CACHE_NAME = 'quillpen-dynamic-v2';
+const CACHE_NAME = 'quillpen-cache-v8';
+const DYNAMIC_CACHE_NAME = 'quillpen-dynamic-v3';
 const URLS_TO_CACHE = [
   '/',
   '/index.html',
