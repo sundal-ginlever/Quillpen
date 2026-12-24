@@ -2,7 +2,8 @@
 // SUPABASE CONFIG
 // ══════════════════════════════════════════
 export const SUPABASE_URL  = 'https://wxpydmganondhvlwcimz.supabase.co';
-export const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind4cHlkbWdhbm9uZGh2bHdjaW16Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxMTc1ODAsImV4cCI6MjA5MDY5MzU4MH0.jjB0M0Z8KK507_ILXaT9ybSTPfMDyX4Rp3v5gZE5bGM';
+// Supabase publishable 키 (예전 anon JWT 키는 2027년 초 폐지 예정). 웹에 공개돼도 되는 키.
+export const SUPABASE_ANON = 'sb_publishable_OO8eVfyg0HssQRXj4mc3kQ_AttDvTK6';
 
 export const LOCAL_KEY_LIVE = 'qp_local_live';
 export const LOCAL_KEY_SYNCED = 'qp_local_synced';
