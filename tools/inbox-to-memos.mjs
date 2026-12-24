@@ -12,6 +12,8 @@
 //   SUPABASE_SERVICE_ROLE_KEY  Supabase 대시보드 → Project Settings → API의 service_role 키 (절대 웹에 넣지 말 것)
 //   MEMOS_URL                  http://127.0.0.1:5230
 //   MEMOS_TOKEN                Memos 설정 → 내 계정 → 액세스 토큰
+//   QUILLPEN_USER_EMAIL        옮길 Quillpen 계정 이메일 (또는 QUILLPEN_USER_ID에 Supabase 사용자 UID)
+//                              — 이 계정의 메모만 옮긴다. 다른 사람이 가입해 쓴 메모는 건드리지 않음
 //   MEMOS_TAG                  (선택) 붙일 태그, 기본 quillpen. 빈 값이면 안 붙임
 //   MEMOS_VISIBILITY           (선택) PRIVATE(기본) | PROTECTED | PUBLIC
 //   INTERVAL_SEC               (선택) 기본 120
@@ -37,6 +39,9 @@ const MEMOS_TOKEN = need('MEMOS_TOKEN');
 const TAG = process.env.MEMOS_TAG ?? 'quillpen';
 const VISIBILITY = process.env.MEMOS_VISIBILITY || 'PRIVATE';
 const INTERVAL = Math.max(30, Number(process.env.INTERVAL_SEC) || 120) * 1000;
+const USER_EMAIL = (process.env.QUILLPEN_USER_EMAIL || '').trim().toLowerCase();
+let userId = (process.env.QUILLPEN_USER_ID || '').trim();
+if (!userId && !USER_EMAIL) { console.error('[inbox] QUILLPEN_USER_EMAIL 또는 QUILLPEN_USER_ID가 필요합니다'); process.exit(1); }
 const STATE_FILE = process.env.STATE_FILE || join(here, '.inbox-moved.json');
 
 function need(k) {
@@ -62,14 +67,29 @@ function saveState(s) {
 
 const sbHeaders = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` };
 
+async function resolveUserId() {
+  if (userId) return userId;
+  for (let page = 1; page <= 20; page++) {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/admin/users?page=${page}&per_page=100`, { headers: sbHeaders });
+    if (!r.ok) throw new Error(`Supabase 사용자 조회 실패 ${r.status}: ${await r.text()}`);
+    const j = await r.json();
+    const users = j.users || [];
+    const hit = users.find(u => (u.email || '').toLowerCase() === USER_EMAIL);
+    if (hit) { userId = hit.id; console.log(`[inbox] ${USER_EMAIL} → ${userId}`); return userId; }
+    if (users.length < 100) break;
+  }
+  throw new Error(`Quillpen 계정을 찾지 못했습니다: ${USER_EMAIL}`);
+}
+
 async function fetchInbox() {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/q_inbox?select=id,content,created_at&order=created_at.asc&limit=200`, { headers: sbHeaders });
+  const uid = await resolveUserId();
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/q_inbox?select=id,content,created_at&user_id=eq.${encodeURIComponent(uid)}&order=created_at.asc&limit=200`, { headers: sbHeaders });
   if (!r.ok) throw new Error(`Supabase 조회 실패 ${r.status}: ${await r.text()}`);
   return r.json();
 }
 
 async function deleteInbox(id) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/q_inbox?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: sbHeaders });
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/q_inbox?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(userId)}`, { method: 'DELETE', headers: sbHeaders });
   if (!r.ok) throw new Error(`Supabase 삭제 실패 ${r.status}: ${await r.text()}`);
 }
 
