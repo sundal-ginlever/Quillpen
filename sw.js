@@ -1,19 +1,12 @@
-const CACHE_NAME = 'quillpen-cache-v8';
-const DYNAMIC_CACHE_NAME = 'quillpen-dynamic-v3';
+const CACHE_NAME = 'quillpen-cache-v9';
+const DYNAMIC_CACHE_NAME = 'quillpen-dynamic-v4';
 const URLS_TO_CACHE = [
   '/',
   '/index.html',
   '/css/main.css',
-  '/css/journal.css',
-  '/css/memo-board.css',
+  '/css/inbox.css',
   '/js/app.js',
-  '/js/memo-board.js',
-  '/js/journal/journal.js',
-  '/js/journal/journal-state.js',
-  '/js/journal/journal-storage.js',
-  '/js/journal/journal-render.js',
-  '/js/journal/journal-config.js',
-  '/js/journal/journal-viewport.js',
+  '/js/inbox.js',
   '/js/state.js',
   '/js/sync.js',
   '/js/interaction.js',
