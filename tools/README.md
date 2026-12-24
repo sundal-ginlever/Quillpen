@@ -4,7 +4,7 @@ Quillpen 임시메모장(Supabase `q_inbox`)에 쌓인 메모를 맥미니의 Me
 
 1. Supabase SQL Editor에서 `supabase_inbox.sql` 실행
 2. `cp tools/.env.example tools/.env` 후 값 채우기
-   - `SUPABASE_SERVICE_ROLE_KEY`: Supabase → Project Settings → API → service_role (웹에 절대 넣지 말 것)
+   - `SUPABASE_SERVICE_ROLE_KEY`: Supabase → Settings → API Keys → Secret keys에서 만든 `sb_secret_...` 키 (예전 service_role도 동작. 웹에 절대 넣지 말 것)
    - `QUILLPEN_USER_EMAIL`: 본인 Quillpen 로그인 이메일. 이 계정의 메모만 옮깁니다
    - `MEMOS_TOKEN`: Memos → 설정 → 내 계정 → 액세스 토큰 만들기
 3. 확인: `node tools/inbox-to-memos.mjs --dry`

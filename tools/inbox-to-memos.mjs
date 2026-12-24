@@ -9,7 +9,7 @@
 //
 // 환경변수 (같은 폴더의 .env 또는 pm2 env):
 //   SUPABASE_URL               https://<project>.supabase.co
-//   SUPABASE_SERVICE_ROLE_KEY  Supabase 대시보드 → Project Settings → API의 service_role 키 (절대 웹에 넣지 말 것)
+//   SUPABASE_SERVICE_ROLE_KEY  Supabase → Settings → API Keys의 secret 키(sb_secret_..., 권장) 또는 예전 service_role 키 (절대 웹에 넣지 말 것)
 //   MEMOS_URL                  http://127.0.0.1:5230
 //   MEMOS_TOKEN                Memos 설정 → 내 계정 → 액세스 토큰
 //   QUILLPEN_USER_EMAIL        옮길 Quillpen 계정 이메일 (또는 QUILLPEN_USER_ID에 Supabase 사용자 UID)
@@ -65,7 +65,10 @@ function saveState(s) {
   writeFileSync(STATE_FILE, JSON.stringify(s, null, 2));
 }
 
-const sbHeaders = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` };
+// 새 secret 키(sb_secret_...)는 JWT가 아니라 apikey 헤더로만 보낸다. 예전 service_role(JWT)은 둘 다.
+const sbHeaders = SERVICE_KEY.startsWith('sb_')
+  ? { apikey: SERVICE_KEY }
+  : { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` };
 
 async function resolveUserId() {
   if (userId) return userId;
